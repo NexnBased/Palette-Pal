@@ -57,16 +57,11 @@ function M.install()
 
   _G.Palette = function(_)
     local colors = {}
-    return setmetatable({}, {
+    return setmetatable(colors, {
       __index = {
-        setColor = function(_, i, c) colors[i] = c end,
-        getColor = function(_, i) return colors[i] end,
+        setColor = function(self, i, c) self[i + 1] = c end,
+        getColor = function(self, i) return self[i + 1] end,
       },
-      __len = function()
-        local n = 0
-        for _ in pairs(colors) do n = n + 1 end
-        return n
-      end,
     })
   end
 

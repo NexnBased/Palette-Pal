@@ -5,9 +5,7 @@ package.path = tests_dir .. "/?.lua;" .. package.path
 
 local mock = require("mock_aseprite")
 local scripts_path = tests_dir .. sep .. ".." .. sep .. "scripts.lua"
-local function load_scripts()
-  return assert(loadfile(script_path))()
-end
+local function load_scripts() return assert(loadfile(scripts_path))() end
 
 local specs = {
   { "color_conversion", require("spec.color_conversion_spec") },
