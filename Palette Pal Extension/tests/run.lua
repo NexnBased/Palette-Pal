@@ -5,6 +5,7 @@ package.path = tests_dir .. "/?.lua;" .. package.path
 
 local mock = require("mock_aseprite")
 local scripts_path = tests_dir .. sep .. ".." .. sep .. "scripts.lua"
+
 local function load_scripts() return assert(loadfile(scripts_path))() end
 
 local specs = {
@@ -31,11 +32,7 @@ for _, spec in ipairs(specs) do
       print("  ok   " .. test.name)
     else
       failed = failed + 1
-      table.insert(failures, {
-        spec = name,
-        test = test.name,
-        err = tostring(err)
-      })
+      table.insert(failures, { spec = name, test = test.name, err = tostring(err) })
       print("  FAIL " .. test.name)
       print("       " .. tostring(err):gsub("\n", "\n       "))
     end

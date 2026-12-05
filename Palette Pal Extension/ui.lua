@@ -1,53 +1,57 @@
 local scripts = dofile(plugin.path .. "/scripts.lua")
-local dialog = Dialog { title = "Palette Pal", onclose = function() end }
 
-local function section(title)
-    dialog:newrow { always = true }
-    dialog:label { text = "— " .. title .. " —" }
-    dialog:newrow { always = true }
-end
+local dlg = Dialog { title = "Palette Pal" }
 
-local function button(id, text, fn)
-    dialog:button { id = id, text = text, onclick = fn }
-    dialog:newrow { always = true }
-end
+dlg:label { id = "hexLabel", text = "FG: #------" }
+dlg:newrow()
 
 local function refreshPreview()
     local c = app.fgColor
-    dialog:modify {
-        id = "preview",
-        text = string.format("FG: #%02X%02X%02X",
-            c.red, c.green, c.blue),
-    }
+    dlg:modify { id = "hexLabel",
+        text = string.format("FG: #%02X%02X%02X", c.red, c.green, c.blue) }
 end
 
-dialog:label { id = "preview", text = "FG: …" }
-dialog:newrow { always = true }
+local function section(title)
+    dlg:newrow()
+    dlg:label { text = "-- " .. title .. " --" }
+    dlg:newrow()
+end
+
+local function btn(text, fn)
+    dlg:button { text = text, onclick = function()
+        fn(); refreshPreview()
+    end }
+    dlg:newrow()
+end
 
 section("Inversion")
-button("FGInvert", "Invert Foreground", cmdInvertFG)
-button("BGInvert", "Invert Background", cmdInvertBG)
+btn("Invert Foreground", scripts.InvertFG)
+btn("Invert Background", scripts.InvertBG)
 
 section("Harmonies")
-button("Complementary", "Complementary", cmdComplementary)
-button("Analogous", "Analogous", cmdAnalogous)
-button("Split", "Split-Complementary", cmdSplit)
-button("Triadic", "Triadic", cmdTriadic)
-button("Tetradic", "Tetradic (Rectangle)", cmdTetradic)
-button("Square", "Square", cmdSquare)
-button("DoubleSplit", "Double-Split", cmdDoubleSplit)
+btn("Complementary", scripts.applyComplementary)
+btn("Analogous", scripts.applyAnalogous)
+btn("Split-Complementary", scripts.applySplitComplementary)
+btn("Triadic", scripts.applyTriadic)
+btn("Tetradic (Rectangle)", scripts.applyTetradic)
+btn("Square", scripts.applySquare)
+btn("Double-Split", scripts.applyDoubleSplitComplementary)
 
 section("Monochromatic")
-button("Mono", "Monochromatic (HSL ramp)", cmdMono)
-button("AltMono", "Alternative Monochromatic", cmdAltMono)
+btn("Monochromatic (HSL ramp)", scripts.applyMonochromatic)
+btn("Alternative Monochromatic", scripts.applyAltMonochromatic)
 
 section("Utilities")
-button("CopyHex", "Copy Palette as Hex", copyPaletteHex)
+btn("Copy Palette as Hex", scripts.copyPaletteHex)
+btn("Export Palette as .gpl", scripts.exportGpl)
 
-dialog:onShow(refreshPreview)
+dlg:onShow(refreshPreview)
+
 plugin:newCommand {
-    id      = "PalettePalDialog",
-    title   = "Palette Pal: Open Dialog",
-    group   = "Palette Pal",
-    onclick = function() dialog:show { wait = false } end,
+    id = "PalettePalDialog",
+    title = "Palette Pal: Open Dialog",
+    group = "Palette Pal",
+    onclick = function() dlg:show { wait = false } end,
 }
+
+return dlg

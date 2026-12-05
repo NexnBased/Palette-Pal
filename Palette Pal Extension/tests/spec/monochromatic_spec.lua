@@ -11,56 +11,116 @@ local function hue_distance(a, b)
 end
 
 return {
-  { name = "monochromatic(red) -> 9 colours", fn = function(_, scripts)
+  {
+    name = "getMonochromatic(red) -> 9 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.monochromatic()
-      local pal = palette_from_sprite()
-      assert(#pal == 9, "expected 9 colours, got " .. #pal)
-    end },
+      assert(#scripts.getMonochromatic(9) == 9)
+    end
+  },
 
-  { name = "monochromatic ramp: darker first, lighter last", fn = function(_, scripts)
+  {
+    name = "getMonochromatic(2) -> 2 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.monochromatic()
+      assert(#scripts.getMonochromatic(2) == 2)
+    end
+  },
+
+  {
+    name = "getMonochromatic(1) -> clamped to 2 (no crash)",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      local ok, cols = pcall(scripts.getMonochromatic, 1)
+      assert(ok, "getMonochromatic(1) must not crash")
+      assert(#cols == 2, "expected clamp to 2 colours, got " .. tostring(#cols))
+    end
+  },
+
+  {
+    name = "applyMonochromatic ramp: darker first, lighter last",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyMonochromatic()
       local pal = palette_from_sprite()
+      assert(#pal == 9)
       assert(pal[1].red < pal[9].red, "first should be darker than last")
-      assert(pal[1].green < 50, "first should be near black-red")
-    end },
+      assert(pal[1].green < 50)
+    end
+  },
 
-  { name = "monochromatic middle is bright", fn = function(_, scripts)
+  {
+    name = "applyMonochromatic middle is bright",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.monochromatic()
+      scripts.applyMonochromatic()
       local pal = palette_from_sprite()
-      assert(pal[5].red > 200, "middle step should be bright")
+      assert(pal[5].red > 200)
       assert(pal[5].green < 20 and pal[5].blue < 20)
-    end },
+    end
+  },
 
-  { name = "altMonochromatic(red) -> 9 colours", fn = function(_, scripts)
+  {
+    name = "applyAltMonochromatic -> 9 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.altMonochromatic()
-      local pal = palette_from_sprite()
-      assert(#pal == 9, "expected 9 colours, got " .. #pal)
-    end },
+      scripts.applyAltMonochromatic()
+      assert(#palette_from_sprite() == 9)
+    end
+  },
 
-  { name = "altMonochromatic stays in [0,255]", fn = function(_, scripts)
+  {
+    name = "applyAltMonochromatic is monotonic in HSV value",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(200, 50, 50)
-      scripts.altMonochromatic()
+      scripts.applyAltMonochromatic()
       local pal = palette_from_sprite()
-      for i = 1, #pal do
-        local c = pal[i]
-        assert(c.red   >= 0 and c.red   <= 255, "red out of range at "   .. i)
-        assert(c.green >= 0 and c.green <= 255, "green out of range at " .. i)
-        assert(c.blue  >= 0 and c.blue  <= 255, "blue out of range at "  .. i)
+      for i = 2, #pal do
+        assert(pal[i].hsvValue >= pal[i - 1].hsvValue - 1e-6,
+          "hsvValue decreased at step " .. i)
       end
-    end },
+    end
+  },
 
-  { name = "altMonochromatic keeps hue stable", fn = function(_, scripts)
+  {
+    name = "applyAltMonochromatic keeps hue stable",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(200, 50, 50)
-      scripts.altMonochromatic()
+      scripts.applyAltMonochromatic()
       local pal = palette_from_sprite()
       local base_h = pal[1].hsvHue
       for i = 2, #pal do
         assert(hue_distance(pal[i].hsvHue, base_h) < 2,
           "hue drift at step " .. i)
       end
-    end },
+    end
+  },
+
+  {
+    name = "applyAltMonochromatic stays in [0,255]",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(200, 50, 50)
+      scripts.applyAltMonochromatic()
+      local pal = palette_from_sprite()
+      for i = 1, #pal do
+        local c = pal[i]
+        assert(c.red >= 0 and c.red <= 255, "red at " .. i)
+        assert(c.green >= 0 and c.green <= 255, "green at " .. i)
+        assert(c.blue >= 0 and c.blue <= 255, "blue at " .. i)
+      end
+    end
+  },
+
+  {
+    name = "applyMonochromatic on grayscale stays neutral",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(128, 128, 128)
+      scripts.applyMonochromatic()
+      local pal = palette_from_sprite()
+      for _, c in ipairs(pal) do
+        assert(c.red == c.green and c.green == c.blue,
+          "grayscale ramp must stay neutral")
+      end
+    end
+  },
 }

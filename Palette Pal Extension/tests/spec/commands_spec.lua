@@ -1,54 +1,108 @@
 return {
-  { name = "InvertFG flips foreground colour", fn = function(_, scripts)
+  {
+    name = "InvertFG flips foreground colour",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
       scripts.InvertFG()
       local c = _G.app.fgColor
-      assert(c.red == 0 and c.green == 255 and c.blue == 255,
-        string.format("expected cyan, got (%d,%d,%d)", c.red, c.green, c.blue))
-    end },
+      assert(c.red == 0 and c.green == 255 and c.blue == 255)
+    end
+  },
 
-  { name = "InvertBG flips background colour", fn = function(_, scripts)
+  {
+    name = "InvertFG preserves alpha",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0, 128)
+      scripts.InvertFG()
+      assert(_G.app.fgColor.alpha == 128,
+        "alpha should survive inversion, got " .. tostring(_G.app.fgColor.alpha))
+    end
+  },
+
+  {
+    name = "InvertBG flips background colour",
+    fn = function(_, scripts)
       _G.app.bgColor = _G.Color(0, 0, 255)
       scripts.InvertBG()
       local c = _G.app.bgColor
-      assert(c.red == 255 and c.green == 255 and c.blue == 0,
-        string.format("expected yellow, got (%d,%d,%d)", c.red, c.green, c.blue))
-    end },
+      assert(c.red == 255 and c.green == 255 and c.blue == 0)
+    end
+  },
 
-  { name = "no active sprite triggers alert", fn = function(mock, scripts)
+  {
+    name = "InvertBG preserves alpha",
+    fn = function(_, scripts)
+      _G.app.bgColor = _G.Color(0, 0, 255, 64)
+      scripts.InvertBG()
+      assert(_G.app.bgColor.alpha == 64)
+    end
+  },
+
+  {
+    name = "no active sprite triggers alert",
+    fn = function(mock, scripts)
       _G.app.activeSprite = nil
-      scripts.triadic()
+      scripts.applyTriadic()
       assert(mock.last_alert and mock.last_alert:find("No active sprite"),
         "expected 'no active sprite' alert, got: " .. tostring(mock.last_alert))
-    end },
+    end
+  },
 
-  { name = "applyPalette replaces the sprite palette", fn = function(_, scripts)
+  {
+    name = "copyPaletteHex writes hex codes to clipboard",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.triadic()
-      local pal = _G.app.activeSprite.palettes[1]
-      assert(pal, "palette should be set")
-      assert(#pal == 3, "expected 3 colours")
-    end },
-
-  { name = "copyPaletteHex writes hex codes to clipboard", fn = function(_, scripts)
-      _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.complementary()
+      scripts.applyComplementary()
       scripts.copyPaletteHex()
       assert(_G.app.clipboard.text == "#FF0000\n#00FFFF",
         "unexpected clipboard: " .. tostring(_G.app.clipboard.text))
-    end },
+    end
+  },
 
-  { name = "all expected commands registered at load time", fn = function(mock)
+  {
+    name = "formatGpl produces a valid GIMP palette",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyComplementary()
+      local pal = _G.app.activeSprite.palettes[1]
+      local gpl = scripts.formatGpl(pal)
+      assert(gpl:find("GIMP Palette"), "header missing")
+      assert(gpl:find("#FF0000"), "red hex missing")
+      assert(gpl:find("#00FFFF"), "cyan hex missing")
+    end
+  },
+
+  {
+    name = "exportGpl writes a valid .gpl file",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyComplementary()
+      local path = os.tmpname()
+      scripts.exportGpl(path)
+      local f = assert(io.open(path, "r"))
+      local content = f:read("*a")
+      f:close()
+      os.remove(path)
+      assert(content:find("GIMP Palette"))
+      assert(content:find("#FF0000"))
+      assert(content:find("#00FFFF"))
+    end
+  },
+
+  {
+    name = "all expected commands registered at load time",
+    fn = function(mock)
       local expected = {
         "InvertForegroundColour", "InvertBackgroundColour",
-        "ComplementaryPalette",   "AnalogousPalette",
+        "ComplementaryPalette", "AnalogousPalette",
         "SplitComplementaryPalette", "TriadicPalette",
-        "TetradicPalette",        "SquarePalette",
-        "DoubleSplitPalette",     "MonochromaticPalette",
+        "TetradicPalette", "SquarePalette",
+        "DoubleSplitPalette", "MonochromaticPalette",
         "AltMonochromaticPalette", "CopyPaletteHex", "ExportGpl",
       }
       for _, id in ipairs(expected) do
         assert(mock.commands[id], "missing command: " .. id)
       end
-    end },
+    end
+  },
 }

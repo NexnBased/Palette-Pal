@@ -7,9 +7,13 @@ local function rgb_to_hsv(r, g, b)
   local d = max - min
   local h = 0
   if d > 0 then
-    if max == r then h = ((g - b) / d) % 6
-    elseif max == g then h = (b - r) / d + 2
-    else h = (r - g) / d + 4 end
+    if max == r then
+      h = ((g - b) / d) % 6
+    elseif max == g then
+      h = (b - r) / d + 2
+    else
+      h = (r - g) / d + 4
+    end
     h = h * 60
   end
   local s = 0
@@ -29,16 +33,21 @@ local Color_mt = {
     return a.red == b.red and a.green == b.green and a.blue == b.blue
   end,
   __tostring = function(c)
-    return string.format("(%d,%d,%d)", c.red, c.green, c.blue)
+    return string.format("(%d,%d,%d,a=%d)", c.red, c.green, c.blue, c.alpha)
   end,
 }
 
-local function make_color(r, g, b)
+local function make_color(r, g, b, a)
   r, g, b = clamp255(r), clamp255(g), clamp255(b)
   local h, s, v = rgb_to_hsv(r, g, b)
   return setmetatable({
-    red = r, green = g, blue = b,
-    hsvHue = h, hsvSaturation = s, hsvValue = v,
+    red = r,
+    green = g,
+    blue = b,
+    alpha = a or 255,
+    hsvHue = h,
+    hsvSaturation = s,
+    hsvValue = v,
   }, Color_mt)
 end
 
@@ -50,9 +59,10 @@ function M.install()
     local args = { ... }
     if type(args[1]) == "table" then
       local t = args[1]
-      return make_color(t.r or t.red, t.g or t.green, t.b or t.blue)
+      return make_color(t.r or t.red, t.g or t.green, t.b or t.blue,
+        t.a or t.alpha)
     end
-    return make_color(args[1], args[2], args[3])
+    return make_color(args[1], args[2], args[3], args[4])
   end
 
   _G.Palette = function(_)
@@ -90,6 +100,22 @@ function M.install()
     path = ".",
     newCommand = function(_, opts) M.commands[opts.id] = opts end,
   }
+
+  _G.Dialog = function(_)
+    local d = {
+      data      = {},
+      _widgets  = {},
+      newrow    = function() end,
+      label     = function() end,
+      button    = function() end,
+      file      = function(self, opts) self._widgets[opts.id] = opts end,
+      show      = function() end,
+      onShow    = function() end,
+      modify    = function() end,
+      separator = function() end,
+    }
+    return d
+  end
 end
 
 return M
