@@ -1,3 +1,5 @@
+if plugin and plugin._palettePal then return plugin._palettePal end
+
 local function ensureSprite()
     local sprite = app.activeSprite
     if not sprite then
@@ -74,53 +76,44 @@ local function applyPalette(colors)
     sprite:setPalette(pal)
 end
 
-local function InvertFG()
-    local c = app.fgColor
-    app.fgColor = Color(255 - c.red, 255 - c.green, 255 - c.blue)
-end
-
-local function InvertBG()
-    local c = app.bgColor
-    app.bgColor = Color(255 - c.red, 255 - c.green, 255 - c.blue)
-end
-
-local function complementary()
+local function genComplementary()
     local h, s, v = baseHSV()
     return { hsv(h, s, v), hsv(h + 180, s, v) }
 end
 
-local function analogous()
+local function genAnalogous()
     local h, s, v = baseHSV()
     return { hsv(h - 30, s, v), hsv(h, s, v), hsv(h + 30, s, v) }
 end
 
-local function splitComplementary()
+local function genSplitComplementary()
     local h, s, v = baseHSV()
     return { hsv(h, s, v), hsv(h + 150, s, v), hsv(h + 210, s, v) }
 end
 
-local function triadic()
+local function genTriadic()
     local h, s, v = baseHSV()
     return { hsv(h, s, v), hsv(h + 120, s, v), hsv(h + 240, s, v) }
 end
 
-local function tetradic()
+local function genTetradic()
     local h, s, v = baseHSV()
     return { hsv(h, s, v), hsv(h + 60, s, v), hsv(h + 180, s, v), hsv(h + 240, s, v) }
 end
 
-local function square()
+local function genSquare()
     local h, s, v = baseHSV()
     return { hsv(h, s, v), hsv(h + 90, s, v), hsv(h + 180, s, v), hsv(h + 270, s, v) }
 end
 
-local function doubleSplitComplementary()
+local function genDoubleSplit()
     local h, s, v = baseHSV()
-    return { hsv(h, s, v), hsv(h + 30, s, v), hsv(h + 150, s, v), hsv(h + 210, s, v), hsv(h + 330, s, v) }
+    return { hsv(h, s, v), hsv(h + 30, s, v), hsv(h + 150, s, v),
+        hsv(h + 210, s, v), hsv(h + 330, s, v) }
 end
 
-local function monochromatic(steps)
-    steps = steps or 9
+local function genMonochromatic(steps)
+    steps = math.max(2, steps or 9)
     local h, s = baseHSV()
     local out = {}
     for i = 0, steps - 1 do
@@ -131,23 +124,37 @@ local function monochromatic(steps)
     return out
 end
 
-local function altMonochromatic()
+local function genAltMonochromatic()
     local h, s, v = baseHSV()
-    local out = { hsv(h, s, v) }
-    local step = 0.08
-    for i = 1, 4 do
+    local out, step = {}, 0.08
+    for i = 4, 1, -1 do
         table.insert(out, hsv(h, s, clamp(v - step * i, 0, 1)))
     end
+    table.insert(out, hsv(h, s, v))
     for i = 1, 4 do
         table.insert(out, hsv(h, s, clamp(v + step * i, 0, 1)))
     end
     return out
 end
 
+local function InvertFG()
+    local c = app.fgColor
+    app.fgColor = Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha or 255)
+end
+
+local function InvertBG()
+    local c = app.bgColor
+    app.bgColor = Color(255 - c.red, 255 - c.green, 255 - c.blue, c.alpha or 255)
+end
+
 local function copyPaletteHex()
     local sprite = ensureSprite()
     if not sprite then return end
     local pal = sprite.palettes[1]
+    if not pal then
+        app.alert("Palette Pal: No palette to copy.")
+        return
+    end
     local hexes = {}
     for i = 0, #pal - 1 do
         local c = pal:getColor(i)
@@ -157,25 +164,46 @@ local function copyPaletteHex()
     app.alert("Palette Pal: Hex codes copied to clipboard.")
 end
 
-local function exportGpl()
-    local sprite = ensureSprite()
-    if not sprite then return end
-    local path = app.fs.joinPath(app.fs.cwd, "palette-pal.gpl")
-    local pal = sprite.palettes[1]
+local function formatGpl(pal)
     local lines = { "GIMP Palette", "Name: Palette Pal Export", "Columns: 8", "#" }
     for i = 0, #pal - 1 do
         local c = pal:getColor(i)
         table.insert(lines, string.format("%3d %3d %3d\t#%02X%02X%02X",
             c.red, c.green, c.blue, c.red, c.green, c.blue))
     end
-    local f = io.open(path, "w")
-    if f then
-        f:write(table.concat(lines, "\n"))
-        f:close()
-        app.alert("Palette exported to:\n" .. path)
-    else
-        app.alert("Failed to write file.")
+    return table.concat(lines, "\n") .. "\n"
+end
+
+local function exportGpl(path)
+    local sprite = ensureSprite()
+    if not sprite then return end
+    local pal = sprite.palettes[1]
+    if not pal then
+        app.alert("Palette Pal: No palette to export.")
+        return
     end
+
+    local content = formatGpl(pal)
+
+    if not path then
+        local dlg = Dialog("Export Palette as .gpl")
+        dlg:file { id = "path", label = "Save to:", save = true,
+            filename = "palette-pal.gpl", filetypes = { "gpl" } }
+        dlg:button { id = "ok", text = "Export" }
+        dlg:button { id = "cancel", text = "Cancel" }
+        dlg:show()
+        if not dlg.data.ok or not dlg.data.path then return end
+        path = dlg.data.path
+    end
+
+    local f = io.open(path, "w")
+    if not f then
+        app.alert("Failed to write " .. path)
+        return
+    end
+    f:write(content)
+    f:close()
+    app.alert("Palette exported to:\n" .. path)
 end
 
 local function addCommand(id, title, fn)
@@ -189,44 +217,73 @@ end
 
 addCommand("InvertForegroundColour", "Invert Foreground Colour", InvertFG)
 addCommand("InvertBackgroundColour", "Invert Background Colour", InvertBG)
-addCommand("ComplementaryPalette", "Create Complementary Palette", function() applyPalette(complementary()) end)
-addCommand("AnalogousPalette", "Create Analogous Palette", function() applyPalette(analogous()) end)
-addCommand("SplitComplementaryPalette", "Create Split-Complementary", function() applyPalette(splitComplementary()) end)
-addCommand("TriadicPalette", "Create Triadic Palette", function() applyPalette(triadic()) end)
-addCommand("TetradicPalette", "Create Tetradic Palette", function() applyPalette(tetradic()) end)
-addCommand("SquarePalette", "Create Square Palette", function() applyPalette(square()) end)
-addCommand("DoubleSplitPalette", "Create Double-Split Palette", function() applyPalette(doubleSplitComplementary()) end)
-addCommand("MonochromaticPalette", "Create Monochromatic Palette", function() applyPalette(monochromatic(9)) end)
-addCommand("AltMonochromaticPalette", "Create Alternative Monochromatic", function() applyPalette(altMonochromatic()) end)
+addCommand("ComplementaryPalette", "Create Complementary Palette", function() applyPalette(genComplementary()) end)
+addCommand("AnalogousPalette", "Create Analogous Palette", function() applyPalette(genAnalogous()) end)
+addCommand("SplitComplementaryPalette", "Create Split-Complementary",
+    function() applyPalette(genSplitComplementary()) end)
+addCommand("TriadicPalette", "Create Triadic Palette", function() applyPalette(genTriadic()) end)
+addCommand("TetradicPalette", "Create Tetradic Palette", function() applyPalette(genTetradic()) end)
+addCommand("SquarePalette", "Create Square Palette", function() applyPalette(genSquare()) end)
+addCommand("DoubleSplitPalette", "Create Double-Split Palette", function() applyPalette(genDoubleSplit()) end)
+addCommand("MonochromaticPalette", "Create Monochromatic Palette", function() applyPalette(genMonochromatic(9)) end)
+addCommand("AltMonochromaticPalette", "Create Alternative Monochromatic",
+    function() applyPalette(genAltMonochromatic()) end)
 addCommand("CopyPaletteHex", "Copy Palette as Hex", copyPaletteHex)
 addCommand("ExportGpl", "Export Palette as .gpl", exportGpl)
 
-return {
+local M = {
     InvertFG = InvertFG,
     InvertBG = InvertBG,
     copyPaletteHex = copyPaletteHex,
+    formatGpl = formatGpl,
     exportGpl = exportGpl,
-    complementary = function() applyPalette(complementary()) end,
-    analogous = function() applyPalette(analogous()) end,
-    splitComplementary = function() applyPalette(splitComplementary()) end,
-    triadic = function() applyPalette(triadic()) end,
-    tetradic = function() applyPalette(tetradic()) end,
-    square = function() applyPalette(square()) end,
-    doubleSplitComplementary = function() applyPalette(doubleSplitComplementary()) end,
-    monochromatic = function() applyPalette(monochromatic(9)) end,
-    altMonochromatic = function() applyPalette(altMonochromatic()) end,
+
+    getComplementary = genComplementary,
+    getAnalogous = genAnalogous,
+    getSplitComplementary = genSplitComplementary,
+    getTriadic = genTriadic,
+    getTetradic = genTetradic,
+    getSquare = genSquare,
+    getDoubleSplitComplementary = genDoubleSplit,
+    getMonochromatic = genMonochromatic,
+    getAltMonochromatic = genAltMonochromatic,
+
     _internal = {
         hsv = hsv,
         hsl = hsl,
         clamp = clamp,
-        complementary = complementary,
-        analogous = analogous,
-        splitComplementary = splitComplementary,
-        triadic = triadic,
-        tetradic = tetradic,
-        square = square,
-        doubleSplitComplementary = doubleSplitComplementary,
-        monochromatic = monochromatic,
-        altMonochromatic = altMonochromatic,
+        genComplementary = genComplementary,
+        genAnalogous = genAnalogous,
+        genSplitComplementary = genSplitComplementary,
+        genTriadic = genTriadic,
+        genTetradic = genTetradic,
+        genSquare = genSquare,
+        genDoubleSplit = genDoubleSplit,
+        genMonochromatic = genMonochromatic,
+        genAltMonochromatic = genAltMonochromatic,
     },
 }
+
+M.complementary = function() applyPalette(genComplementary()) end
+M.analogous = function() applyPalette(genAnalogous()) end
+M.splitComplementary = function() applyPalette(genSplitComplementary()) end
+M.triadic = function() applyPalette(genTriadic()) end
+M.tetradic = function() applyPalette(genTetradic()) end
+M.square = function() applyPalette(genSquare()) end
+M.doubleSplitComplementary = function() applyPalette(genDoubleSplit()) end
+M.monochromatic = function() applyPalette(genMonochromatic(9)) end
+M.altMonochromatic = function() applyPalette(genAltMonochromatic()) end
+
+M.applyComplementary = M.complementary
+M.applyAnalogous = M.analogous
+M.applySplitComplementary = M.splitComplementary
+M.applyTriadic = M.triadic
+M.applyTetradic = M.tetradic
+M.applySquare = M.square
+M.applyDoubleSplitComplementary = M.doubleSplitComplementary
+M.applyMonochromatic = M.monochromatic
+M.applyAltMonochromatic = M.altMonochromatic
+
+if plugin then plugin._palettePal = M end
+
+return M

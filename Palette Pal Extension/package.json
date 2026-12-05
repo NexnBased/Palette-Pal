@@ -5,10 +5,11 @@
   "version": "2.0.0",
   "author": {
     "name": "Nexn",
-    "url": ""
+    "url": "https://github.com/NexnBased"
   },
+  "publisher": "NexnBased",
   "categories": [
-    "Scripts"
+    "Extension Packs"
   ],
   "contributes": {
     "scripts": [

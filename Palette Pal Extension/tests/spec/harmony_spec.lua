@@ -12,85 +12,145 @@ local function assert_rgb(c, r, g, b, label)
 end
 
 return {
-  { name = "complementary(red) -> {red, cyan}", fn = function(_, scripts)
+  {
+    name = "getComplementary returns {red, cyan} without touching palette",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.complementary()
-      local pal = palette_from_sprite()
-      assert(#pal == 2, "expected 2 colours, got " .. #pal)
-      assert_rgb(pal[1], 255, 0, 0, "base")
-      assert_rgb(pal[2], 0, 255, 255, "complement")
-    end },
+      local cols = scripts.getComplementary()
+      assert(#cols == 2, "expected 2 colours, got " .. #cols)
+      assert_rgb(cols[1], 255, 0, 0)
+      assert_rgb(cols[2], 0, 255, 255)
+      assert(_G.app.activeSprite.palettes[1] == nil,
+        "getComplementary must not mutate the sprite palette")
+    end
+  },
 
-  { name = "analogous(red) -> 3 colours", fn = function(_, scripts)
+  {
+    name = "getTriadic(red) -> {red, green, blue}",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.analogous()
-      local pal = palette_from_sprite()
-      assert(#pal == 3, "expected 3 colours")
-      assert_rgb(pal[1], 255, 0, 128, "h-30")
-      assert_rgb(pal[2], 255, 0, 0,   "base")
-      assert_rgb(pal[3], 255, 128, 0, "h+30")
-    end },
+      local cols = scripts.getTriadic()
+      assert(#cols == 3)
+      assert_rgb(cols[1], 255, 0, 0)
+      assert_rgb(cols[2], 0, 255, 0)
+      assert_rgb(cols[3], 0, 0, 255)
+    end
+  },
 
-  { name = "splitComplementary(red) -> 3 colours", fn = function(_, scripts)
+  {
+    name = "getTetradic(red) -> 4 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.splitComplementary()
+      local cols = scripts.getTetradic()
+      assert(#cols == 4)
+      assert_rgb(cols[1], 255, 0, 0)
+      assert_rgb(cols[2], 255, 255, 0)
+      assert_rgb(cols[3], 0, 255, 255)
+      assert_rgb(cols[4], 0, 0, 255)
+    end
+  },
+
+  {
+    name = "getSquare(red) -> 4 colours",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      local cols = scripts.getSquare()
+      assert(#cols == 4)
+      assert_rgb(cols[1], 255, 0, 0)
+      assert_rgb(cols[2], 128, 255, 0)
+      assert_rgb(cols[3], 0, 255, 255)
+      assert_rgb(cols[4], 128, 0, 255)
+    end
+  },
+
+  {
+    name = "getDoubleSplitComplementary(red) -> 5 colours",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      local cols = scripts.getDoubleSplitComplementary()
+      assert(#cols == 5)
+      assert_rgb(cols[1], 255, 0, 0)
+      assert_rgb(cols[2], 255, 128, 0)
+      assert_rgb(cols[3], 0, 255, 128)
+      assert_rgb(cols[4], 0, 128, 255)
+      assert_rgb(cols[5], 255, 0, 128)
+    end
+  },
+
+  {
+    name = "applyComplementary writes 2 colours to sprite",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyComplementary()
+      local pal = palette_from_sprite()
+      assert(#pal == 2)
+      assert_rgb(pal[1], 255, 0, 0)
+      assert_rgb(pal[2], 0, 255, 255)
+    end
+  },
+
+  {
+    name = "applyTriadic writes 3 colours to sprite",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyTriadic()
+      assert(#palette_from_sprite() == 3)
+    end
+  },
+
+  {
+    name = "applyAnalogous writes 3 colours to sprite",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyAnalogous()
+      local pal = palette_from_sprite()
+      assert(#pal == 3)
+      assert_rgb(pal[1], 255, 0, 128)
+      assert_rgb(pal[2], 255, 0, 0)
+      assert_rgb(pal[3], 255, 128, 0)
+    end
+  },
+
+  {
+    name = "applySplitComplementary(red) -> {red, green-cyan, blue-cyan}",
+    fn = function(_, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applySplitComplementary()
       local pal = palette_from_sprite()
       assert(#pal == 3)
       assert_rgb(pal[1], 255, 0, 0)
-      assert_rgb(pal[2], 0, 255, 128, "h+150")
-      assert_rgb(pal[3], 0, 128, 255, "h+210")
-    end },
+      assert_rgb(pal[2], 0, 255, 128)
+      assert_rgb(pal[3], 0, 128, 255)
+    end
+  },
 
-  { name = "triadic(red) -> {red, green, blue}", fn = function(_, scripts)
+  {
+    name = "applySquare(red) writes 4 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.triadic()
-      local pal = palette_from_sprite()
-      assert(#pal == 3)
-      assert_rgb(pal[1], 255, 0, 0)
-      assert_rgb(pal[2], 0, 255, 0)
-      assert_rgb(pal[3], 0, 0, 255)
-    end },
+      scripts.applySquare()
+      assert(#palette_from_sprite() == 4)
+    end
+  },
 
-  { name = "tetradic(red) -> 4 colours", fn = function(_, scripts)
+  {
+    name = "applyDoubleSplitComplementary writes 5 colours",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.tetradic()
-      local pal = palette_from_sprite()
-      assert(#pal == 4)
-      assert_rgb(pal[1], 255, 0, 0)
-      assert_rgb(pal[2], 255, 255, 0)
-      assert_rgb(pal[3], 0, 255, 255)
-      assert_rgb(pal[4], 0, 0, 255)
-    end },
+      scripts.applyDoubleSplitComplementary()
+      assert(#palette_from_sprite() == 5)
+    end
+  },
 
-  { name = "square(red) -> 4 colours", fn = function(_, scripts)
-      _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.square()
-      local pal = palette_from_sprite()
-      assert(#pal == 4)
-      assert_rgb(pal[1], 255, 0, 0)
-      assert_rgb(pal[2], 128, 255, 0)
-      assert_rgb(pal[3], 0, 255, 255)
-      assert_rgb(pal[4], 128, 0, 255)
-    end },
-
-  { name = "doubleSplitComplementary(red) -> 5 colours", fn = function(_, scripts)
-      _G.app.fgColor = _G.Color(255, 0, 0)
-      scripts.doubleSplitComplementary()
-      local pal = palette_from_sprite()
-      assert(#pal == 5)
-      assert_rgb(pal[1], 255, 0, 0)
-      assert_rgb(pal[2], 255, 128, 0)
-      assert_rgb(pal[3], 0, 255, 128)
-      assert_rgb(pal[4], 0, 128, 255)
-      assert_rgb(pal[5], 255, 0, 128)
-    end },
-
-  { name = "hue wrap-around: complementary(magenta h=300)", fn = function(_, scripts)
+  {
+    name = "hue wrap-around: complementary(magenta)",
+    fn = function(_, scripts)
       _G.app.fgColor = _G.Color(255, 0, 255)
-      scripts.complementary()
+      scripts.applyComplementary()
       local pal = palette_from_sprite()
       assert(#pal == 2)
       assert_rgb(pal[1], 255, 0, 255)
       assert_rgb(pal[2], 0, 255, 0)
-    end },
+    end
+  },
 }

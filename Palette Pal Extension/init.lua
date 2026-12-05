@@ -1,4 +1,2 @@
-function init(plugin)
-    _G.plugin = plugin
-    dofile(plugin.path .. "/ui.lua")
-end
+dofile(plugin.path .. "/scripts.lua")
+dofile(plugin.path .. "/ui.lua")
