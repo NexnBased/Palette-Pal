@@ -1,4 +1,4 @@
-if plugin and plugin._palettePal then return plugin._palettePal end
+local plugin = (...) or _G.plugin
 
 local function ensureSprite()
     local sprite = app.activeSprite
@@ -207,6 +207,7 @@ local function exportGpl(path)
 end
 
 local function addCommand(id, title, fn)
+    if not plugin then return end
     plugin:newCommand {
         id = id,
         title = "Palette Pal: " .. title,
@@ -283,7 +284,5 @@ M.applySquare = M.square
 M.applyDoubleSplitComplementary = M.doubleSplitComplementary
 M.applyMonochromatic = M.monochromatic
 M.applyAltMonochromatic = M.altMonochromatic
-
-if plugin then plugin._palettePal = M end
 
 return M

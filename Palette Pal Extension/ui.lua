@@ -1,4 +1,6 @@
-local scripts = dofile(plugin.path .. "/scripts.lua")
+local pluginArg, scriptsArg = ...
+local plugin = pluginArg or _G.plugin
+local scripts = scriptsArg or dofile(plugin.path .. "/scripts.lua")
 
 local dlg = Dialog { title = "Palette Pal" }
 
@@ -47,11 +49,13 @@ btn("Export Palette as .gpl", scripts.exportGpl)
 
 dlg:onShow(refreshPreview)
 
-plugin:newCommand {
-    id = "PalettePalDialog",
-    title = "Palette Pal: Open Dialog",
-    group = "Palette Pal",
-    onclick = function() dlg:show { wait = false } end,
-}
+if plugin then
+    plugin:newCommand {
+        id = "PalettePalDialog",
+        title = "Palette Pal: Open Dialog",
+        group = "Palette Pal",
+        onclick = function() dlg:show { wait = false } end,
+    }
+end
 
 return dlg

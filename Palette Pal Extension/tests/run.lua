@@ -13,6 +13,7 @@ local specs = {
   { "harmony",          require("spec.harmony_spec") },
   { "monochromatic",    require("spec.monochromatic_spec") },
   { "commands",         require("spec.commands_spec") },
+  { "init",             require("spec.init_spec") },
 }
 
 local total, passed, failed = 0, 0, 0
