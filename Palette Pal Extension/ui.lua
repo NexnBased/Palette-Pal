@@ -2,10 +2,7 @@ local pluginArg, scriptsArg = ...
 local plugin = pluginArg or _G.plugin
 local scripts = scriptsArg or dofile(plugin.path .. "/scripts.lua")
 
-local dlg = Dialog { title = "Palette Pal" }
-
-dlg:label { id = "hexLabel", text = "FG: #------" }
-dlg:newrow()
+local dlg
 
 local function refreshPreview()
     local c = app.fgColor
@@ -26,36 +23,51 @@ local function btn(text, fn)
     dlg:newrow()
 end
 
-section("Inversion")
-btn("Invert Foreground", scripts.InvertFG)
-btn("Invert Background", scripts.InvertBG)
+local function buildDialog()
+    dlg = Dialog { title = "Palette Pal",
+        onclose = function() dlg = nil end }
+    if not dlg then return false end
 
-section("Harmonies")
-btn("Complementary", scripts.applyComplementary)
-btn("Analogous", scripts.applyAnalogous)
-btn("Split-Complementary", scripts.applySplitComplementary)
-btn("Triadic", scripts.applyTriadic)
-btn("Tetradic (Rectangle)", scripts.applyTetradic)
-btn("Square", scripts.applySquare)
-btn("Double-Split", scripts.applyDoubleSplitComplementary)
+    dlg:label { id = "hexLabel", text = "FG: #------" }
+    dlg:newrow()
 
-section("Monochromatic")
-btn("Monochromatic (HSL ramp)", scripts.applyMonochromatic)
-btn("Alternative Monochromatic", scripts.applyAltMonochromatic)
+    section("Inversion")
+    btn("Invert Foreground", scripts.InvertFG)
+    btn("Invert Background", scripts.InvertBG)
 
-section("Utilities")
-btn("Copy Palette as Hex", scripts.copyPaletteHex)
-btn("Export Palette as .gpl", scripts.exportGpl)
+    section("Harmonies")
+    btn("Complementary", scripts.applyComplementary)
+    btn("Analogous", scripts.applyAnalogous)
+    btn("Split-Complementary", scripts.applySplitComplementary)
+    btn("Triadic", scripts.applyTriadic)
+    btn("Tetradic (Rectangle)", scripts.applyTetradic)
+    btn("Square", scripts.applySquare)
+    btn("Double-Split", scripts.applyDoubleSplitComplementary)
 
-dlg:onShow(refreshPreview)
+    section("Monochromatic")
+    btn("Monochromatic (HSL ramp)", scripts.applyMonochromatic)
+    btn("Alternative Monochromatic", scripts.applyAltMonochromatic)
+
+    section("Utilities")
+    btn("Copy Palette as Hex", scripts.copyPaletteHex)
+    btn("Export Palette as .gpl", scripts.exportGpl)
+
+    dlg:onShow(refreshPreview)
+    return true
+end
+
+local function showDialog()
+    if not dlg and not buildDialog() then return end
+    dlg:show { wait = false }
+end
 
 if plugin then
     plugin:newCommand {
         id = "PalettePalDialog",
         title = "Palette Pal: Open Dialog",
-        group = "Palette Pal",
-        onclick = function() dlg:show { wait = false } end,
+        group = "palette_pal",
+        onclick = showDialog,
     }
 end
 
-return dlg
+return showDialog

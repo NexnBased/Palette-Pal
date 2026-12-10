@@ -105,4 +105,19 @@ return {
       end
     end
   },
+
+  {
+    name = "commands registered in the Palette Pal Edit-menu group",
+    fn = function(mock)
+      assert(mock.menuGroups.palette_pal, "missing menu group: palette_pal")
+      assert(mock.menuGroups.palette_pal.title == "Palette Pal",
+        "menu group title should be Palette Pal")
+      assert(mock.menuGroups.palette_pal.group == "edit_insert",
+        "menu group should be added to edit_insert, got " ..
+        tostring(mock.menuGroups.palette_pal.group))
+      assert(mock.commands.TriadicPalette.group == "palette_pal",
+        "commands should use palette_pal group, got " ..
+        tostring(mock.commands.TriadicPalette.group))
+    end
+  },
 }

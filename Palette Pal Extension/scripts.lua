@@ -206,12 +206,20 @@ local function exportGpl(path)
     app.alert("Palette exported to:\n" .. path)
 end
 
+if plugin and plugin.newMenuGroup then
+    plugin:newMenuGroup {
+        id = "palette_pal",
+        title = "Palette Pal",
+        group = "edit_insert",
+    }
+end
+
 local function addCommand(id, title, fn)
     if not plugin then return end
     plugin:newCommand {
         id = id,
         title = "Palette Pal: " .. title,
-        group = "Palette Pal",
+        group = "palette_pal",
         onclick = fn,
     }
 end

@@ -18,13 +18,14 @@ Palette Pal Currently has 5 Palettes and a tool for inverting your Fore/Backgrou
 ## Setup
 
 1. Download the latest version from [Releases](https://github.com/NexnBased/Palette-Pal/releases)
-2. Open Aseprite
-3. Hover over edit and select "Preferences" at the bottom of the dropdown.
-4. Click extensions on the side bar.
-5. Click add extensions and click on "Palette Pal Extension.aseprite-extension" and click "OK".
-6. Hover over edit again and click "Keyboard Shortcuts"
-7. Search for "Dialog" and set a shortcut for "Palette Pal: Open Palette Pal Dialog" and click "OK". This shortcut will open the menu.
+2. Open Aseprite.
+3. Select **Edit > Preferences**, then click **Extensions** in the sidebar.
+4. Click **Add Extension**, select the downloaded `.aseprite-extension` file, and click **Open**. Click **OK** to close Preferences.
+5. Open the Palette Pal dialog from **Edit > Palette Pal > Open Dialog**.
+6. Optional: assign a keyboard shortcut by selecting **Edit > Keyboard Shortcuts**, searching for `Palette Pal`, setting a shortcut for **Palette Pal: Open Dialog**, and clicking **OK**. Pressing the shortcut opens the dialog.
+
+If the **Edit > Palette Pal** submenu does not appear, restart Aseprite and check in **Edit > Preferences > Extensions** that Palette Pal is enabled.
 
 Enjoy!
 
-All the options in the menu can also be used with shortcuts, all shortcuts from this extension have "Palette Pal:" at the start.
+All the options in the **Edit > Palette Pal** submenu can also be used with shortcuts, all shortcuts from this extension have "Palette Pal:" at the start.

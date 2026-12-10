@@ -54,6 +54,9 @@ end
 function M.install()
   M.last_alert = nil
   M.commands = {}
+  M.menuGroups = {}
+  M.dialogs = {}
+  M.dialog_shows = 0
 
   _G.Color = function(...)
     local args = { ... }
@@ -99,21 +102,24 @@ function M.install()
   _G.plugin = {
     path = ".",
     newCommand = function(_, opts) M.commands[opts.id] = opts end,
+    newMenuGroup = function(_, opts) M.menuGroups[opts.id] = opts end,
   }
 
-  _G.Dialog = function(_)
+  _G.Dialog = function(arg)
     local d = {
       data      = {},
       _widgets  = {},
+      _onclose  = type(arg) == "table" and arg.onclose or nil,
       newrow    = function() end,
       label     = function() end,
       button    = function() end,
       file      = function(self, opts) self._widgets[opts.id] = opts end,
-      show      = function() end,
+      show      = function() M.dialog_shows = M.dialog_shows + 1 end,
       onShow    = function() end,
       modify    = function() end,
       separator = function() end,
     }
+    table.insert(M.dialogs, d)
     return d
   end
 end
