@@ -4,16 +4,28 @@ Palette Pal is a Asesprite extensions for making Palettes from a single colour.
 
 ## Features
 
-Palette Pal Currently has 5 Palettes and a tool for inverting your Fore/Background Colours. Each feature is available for keyboard shortcuts or use via a Dialog menu.
+Palette Pal creates palettes from a single colour, and can invert your Fore/Background Colours. Each feature is available from the **Edit > Palette Pal** menu (the commands can be assigned keyboard shortcuts) and from the Palette Pal dialog.
 
 ### Palettes
 
+- **Complementary** Your colour and the colour opposite it on the colour wheel.
 - **Analogous** Your colour and 2 similar colours.
-- **Monochromatic** There are 2 monochromatic options, one creates 10 shades from your colour but your original colours value may be changed slightly, the other(Alternative Monochromatic) creates 9 or less shades from your original colour.
-- **Split Complementary** Your colour and 2 similar colours to the colour opposite of your colour.
-- **Triadic** Your colour wheel and 2 colours 120° from your colour.
-- **Quadratic** Like tradic but a 4 points 90° from each other.
+- **Split Complementary** Your colour and 2 colours near the colour opposite yours.
+- **Triadic** Your colour and 2 colours 120° from your colour on the colour wheel.
+- **Tetradic (Rectangle)** Your colour and 3 colours forming a rectangle on the colour wheel.
+- **Square** Your colour and 3 colours 90° from yours on the colour wheel.
+- **Double-Split** Your colour and 4 colours around the colour opposite yours.
+- **Monochromatic** There are 2 monochromatic options, one creates 9 shades from your colour but your original colour's value may be changed slightly, the other (Alternative Monochromatic) creates 9 shades based on your original colour.
   ![Monochrome Example](https://i.ibb.co/svRRk4w3/Screen-Recording2026-08-17214135-ezgif-com-video-to-gif-converter-2.gif)
+
+### Inversion
+
+- **Invert Foreground / Invert Background** Invert your foreground or background colour.
+
+### Utilities
+
+- **Copy Palette as Hex** Copy the active palette as hex codes.
+- **Export Palette as .gpl** Export the active palette as a GIMP palette (.gpl) file.
 
 ## Setup
 

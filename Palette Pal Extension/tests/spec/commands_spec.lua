@@ -107,6 +107,38 @@ return {
   },
 
   {
+    name = "exportGpl alerts instead of erroring when io.open raises",
+    fn = function(mock, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyComplementary()
+      local origOpen = io.open
+      io.open = function() error("access denied") end
+      local ok, err = pcall(scripts.exportGpl, "palette-pal.gpl")
+      io.open = origOpen
+      assert(ok, "exportGpl should not raise: " .. tostring(err))
+      assert(mock.last_alert and mock.last_alert:find("Failed to write"),
+        "expected failure alert, got: " .. tostring(mock.last_alert))
+    end
+  },
+
+  {
+    name = "copyPaletteHex alerts instead of erroring when clipboard write raises",
+    fn = function(mock, scripts)
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      scripts.applyComplementary()
+      local origClipboard = _G.app.clipboard
+      _G.app.clipboard = setmetatable({}, {
+        __newindex = function() error("access denied") end,
+      })
+      local ok, err = pcall(scripts.copyPaletteHex)
+      _G.app.clipboard = origClipboard
+      assert(ok, "copyPaletteHex should not raise: " .. tostring(err))
+      assert(mock.last_alert and mock.last_alert:find("Failed to copy"),
+        "expected failure alert, got: " .. tostring(mock.last_alert))
+    end
+  },
+
+  {
     name = "commands registered in the Palette Pal Edit-menu group",
     fn = function(mock)
       assert(mock.menuGroups.palette_pal, "missing menu group: palette_pal")

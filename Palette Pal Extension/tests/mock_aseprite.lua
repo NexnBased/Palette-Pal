@@ -56,6 +56,8 @@ function M.install()
   M.commands = {}
   M.menuGroups = {}
   M.dialogs = {}
+  M.dialog_buttons = {}
+  M.dialog_modifies = 0
   M.dialog_shows = 0
 
   _G.Color = function(...)
@@ -68,12 +70,20 @@ function M.install()
     return make_color(args[1], args[2], args[3], args[4])
   end
 
-  _G.Palette = function(_)
+  _G.Palette = function(n)
+    local size = type(n) == "number" and n > 0 and math.floor(n) or 256
     local colors = {}
+    for i = 1, size do colors[i] = make_color(0, 0, 0) end
     return setmetatable(colors, {
       __index = {
-        setColor = function(self, i, c) self[i + 1] = c end,
-        getColor = function(self, i) return self[i + 1] end,
+        setColor = function(self, i, c)
+          if i < 0 or i >= size then error("index out of bounds " .. i) end
+          self[i + 1] = c
+        end,
+        getColor = function(self, i)
+          if i < 0 or i >= size then error("index out of bounds " .. i) end
+          return self[i + 1]
+        end,
       },
     })
   end
@@ -112,13 +122,17 @@ function M.install()
       _onclose  = type(arg) == "table" and arg.onclose or nil,
       newrow    = function() end,
       label     = function() end,
-      button    = function() end,
+      button    = function(_, opts) table.insert(M.dialog_buttons, opts) end,
       file      = function(self, opts) self._widgets[opts.id] = opts end,
       show      = function() M.dialog_shows = M.dialog_shows + 1 end,
-      onShow    = function() end,
-      modify    = function() end,
+      modify    = function() M.dialog_modifies = M.dialog_modifies + 1 end,
       separator = function() end,
     }
+    setmetatable(d, {
+      __index = function(_, key)
+        error("Field " .. tostring(key) .. " does not exist")
+      end,
+    })
     table.insert(M.dialogs, d)
     return d
   end

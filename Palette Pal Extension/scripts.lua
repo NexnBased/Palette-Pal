@@ -160,7 +160,13 @@ local function copyPaletteHex()
         local c = pal:getColor(i)
         table.insert(hexes, string.format("#%02X%02X%02X", c.red, c.green, c.blue))
     end
-    app.clipboard.text = table.concat(hexes, "\n")
+    local ok = pcall(function()
+        app.clipboard.text = table.concat(hexes, "\n")
+    end)
+    if not ok then
+        app.alert("Palette Pal: Failed to copy palette to clipboard.")
+        return
+    end
     app.alert("Palette Pal: Hex codes copied to clipboard.")
 end
 
@@ -196,8 +202,8 @@ local function exportGpl(path)
         path = dlg.data.path
     end
 
-    local f = io.open(path, "w")
-    if not f then
+    local ok, f = pcall(io.open, path, "w")
+    if not ok or not f then
         app.alert("Failed to write " .. path)
         return
     end

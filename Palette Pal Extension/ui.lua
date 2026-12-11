@@ -1,6 +1,6 @@
 local pluginArg, scriptsArg = ...
 local plugin = pluginArg or _G.plugin
-local scripts = scriptsArg or dofile(plugin.path .. "/scripts.lua")
+local scripts = scriptsArg or (plugin and dofile(plugin.path .. "/scripts.lua"))
 
 local dlg
 
@@ -24,6 +24,7 @@ local function btn(text, fn)
 end
 
 local function buildDialog()
+    if not scripts then return false end
     dlg = Dialog { title = "Palette Pal",
         onclose = function() dlg = nil end }
     if not dlg then return false end
@@ -52,13 +53,13 @@ local function buildDialog()
     btn("Copy Palette as Hex", scripts.copyPaletteHex)
     btn("Export Palette as .gpl", scripts.exportGpl)
 
-    dlg:onShow(refreshPreview)
     return true
 end
 
 local function showDialog()
     if not dlg and not buildDialog() then return end
     dlg:show { wait = false }
+    refreshPreview()
 end
 
 if plugin then

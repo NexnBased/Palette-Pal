@@ -65,7 +65,33 @@ return {
       commands.PalettePalDialog.onclick()
       assert(#mock.dialogs == 2, "dialog should be recreated after close")
       assert(mock.dialog_shows == 3, "recreated dialog should be shown")
+      local triadicButton = nil
+      for _, opts in ipairs(mock.dialog_buttons) do
+        if opts.text == "Triadic" then triadicButton = opts end
+      end
+      assert(triadicButton, "dialog should have a Triadic button")
+      assert(type(triadicButton.onclick) == "function", "Triadic button should have onclick")
+      _G.app.fgColor = _G.Color(255, 0, 0)
+      local modifiesBefore = mock.dialog_modifies
+      triadicButton.onclick()
+      local pal = _G.app.activeSprite.palettes[1]
+      assert(pal and #pal == 3, "Triadic button should apply a 3-colour palette")
+      assert(mock.dialog_modifies > modifiesBefore,
+        "Triadic button should refresh the FG label after running")
       _G.init = nil
+    end,
+  },
+
+  {
+    name = "ui.lua loads without plugin or scripts and does not error when invoked",
+    fn = function(mock)
+      local dir = extension_dir()
+      _G.plugin = nil
+      local showDialog = assert(loadfile(dir .. "/ui.lua"))()
+      assert(type(showDialog) == "function", "ui.lua should return showDialog")
+      local before = #mock.dialogs
+      showDialog()
+      assert(#mock.dialogs == before, "no dialog should be created without scripts")
     end,
   },
 }
